@@ -1,0 +1,81 @@
+
+        # Start app script
+nano /home/cvzone/start_app.sh
+
+#!/bin/bash
+set -e
+echo "Waiting for Ollama to be ready..."
+until curl -s http://localhost:11434 >/dev/null; do
+sleep 2
+done
+echo "Ollama is ready."
+cd /home/cvzone/Desktop/local_llm
+exec python chatbot.py
+
+● Press Ctrl + X to exit
+● Press Y to confirm save
+● Press Enter to confirm filename
+
+        # Make it executable
+sudo chmod +x /home/cvzone/start_app.sh
+
+        # Test it works
+./start_app.sh
+
+
+
+       # Stop app script
+nano /home/cvzone/stop_app.sh
+
+#!/bin/bash
+pkill -f chatbot.py
+systemctl stop chatbot
+systemctl stop ollama
+
+● Press Ctrl + X to exit
+● Press Y to confirm save
+● Press Enter to confirm filename
+
+        # Make it executable
+sudo chmod +x /home/cvzone/stop_app.sh
+
+        # Test it works
+./stop_app.sh
+
+
+
+
+
+
+        # For auto start on boot
+sudo nano /etc/systemd/system/chatbot.service
+
+[Unit]
+Description=Chatbot Auto Start Service
+After=network.target ollama.service
+Requires=ollama.service
+[Service]
+Type=simple
+User=cvzone
+WorkingDirectory=/home/cvzone/Desktop/local_llm
+ExecStart=/home/cvzone/start_app.sh
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+[Install]
+WantedBy=multi-user.target
+
+
+        # Reload systemd
+sudo systemctl daemon-reload
+
+        # Enable service (auto-start on boot)
+sudo systemctl enable chatbot.service
+
+        # Start it now
+sudo systemctl start chatbot.service
+
+        # DISABLE AUTO-START ON BOOT
+sudo systemctl disable chatbot.service
+sudo systemctl stop chatbot.service
+

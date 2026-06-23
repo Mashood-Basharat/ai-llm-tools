@@ -1,0 +1,6 @@
+pip install llama-index-core llama-index-llms-ollama llama-index-embeddings-ollama llama-index-llms-openrouter nest-asyncio dotenv streamlit
+
+nano ~/.bashrc
+
+scroll to bottom
+export OPEN_ROUTER_KEY="your_api_key_here"

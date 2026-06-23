@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+       
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+       
+        .header {
+            padding: 20px 40px;
+            border-bottom: 1px solid #222;
+            background: #000;
+        }
+       
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+       
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+       
+        .sidebar {
+            width: 400px;
+            background: #111;
+            border-right: 1px solid #222;
+            padding: 30px;
+            overflow-y: auto;
+        }
+       
+        .content-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background: #0a0a0a;
+            overflow-y: auto;
+        }
+       
+        .form-section {
+            margin-bottom: 32px;
+        }
+       
+        .section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #888;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+       
+        .prompt-input {
+            width: 100%;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 16px;
+            color: #fff;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: all 0.2s;
+        }
+       
+        .prompt-input:focus {
+            outline: none;
+            border-color: #fff;
+            background: #222;
+        }
+       
+        .prompt-input::placeholder {
+            color: #555;
+        }
+       
+        .slider-group {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+       
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+       
+        .slider-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #fff;
+        }
+       
+        .slider-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            background: #2a2a2a;
+            padding: 4px 12px;
+            border-radius: 6px;
+        }
+       
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #2a2a2a;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+       
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+       
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+       
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+       
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+       
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 24px;
+        }
+       
+        .generate-btn:hover:not(:disabled) {
+            background: #e0e0e0;
+            transform: translateY(-1px);
+        }
+       
+        .generate-btn:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+       
+        .empty-state {
+            text-align: center;
+            max-width: 500px;
+        }
+       
+        .empty-icon {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 24px;
+            background: linear-gradient(135deg, #333 0%, #1a1a1a 100%);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+       
+        .image-icon {
+            width: 80%;
+            height: 80%;
+            position: relative;
+        }
+       
+        .image-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+       
+        .empty-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+       
+        .empty-description {
+            font-size: 15px;
+            color: #888;
+            line-height: 1.6;
+        }
+       
+        .loading-state {
+            text-align: center;
+            display: none;
+        }
+       
+        .spinner {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 24px;
+            border: 3px solid #333;
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+       
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+       
+        .loading-text {
+            font-size: 16px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+       
+        .loading-subtext {
+            font-size: 14px;
+            color: #555;
+        }
+       
+        .result-container {
+            display: none;
+            max-width: 100%;
+        }
+       
+        .result-image {
+            width: 100%;
+            max-width: 800px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+       
+        .result-info {
+            margin-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+       
+        .error-state {
+            display: none;
+            background: #2a1a1a;
+            border: 1px solid #4a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+       
+        .error-title {
+            color: #ff6b6b;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+       
+        .error-message {
+            color: #aaa;
+            font-size: 14px;
+        }
+       
+        @media (max-width: 968px) {
+            .main-container {
+                flex-direction: column;
+            }
+           
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #222;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✨ AI Image Generator</h1>
+    </div>
+   
+    <div class="main-container">
+        <div class="sidebar">
+            <form id="generateForm">
+                <div class="form-section">
+                    <div class="section-label">Prompt</div>
+                    <textarea
+                        class="prompt-input"
+                        id="prompt"
+                        placeholder="Describe the image you want to generate..."
+                        required></textarea>
+                </div>
+               
+                <div class="form-section">
+                    <div class="section-label">Settings</div>
+                   
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span class="slider-label">Inference Steps</span>
+                            <span class="slider-value" id="stepsValue">10</span>
+                        </div>
+                        <input type="range" id="num_inference_steps" min="5" max="50" value="10" step="1">
+                    </div>
+                   
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span class="slider-label">Guidance Scale</span>
+                            <span class="slider-value" id="guidanceValue">8.0</span>
+                        </div>
+                        <input type="range" id="guidance_scale" min="1" max="20" value="8.0" step="0.5">
+                    </div>
+                </div>
+               
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    Generate Image
+                </button>
+               
+                <div class="error-state" id="errorState">
+                    <div class="error-title">⚠️ Error</div>
+                    <div class="error-message" id="errorMessage"></div>
+                </div>
+            </form>
+        </div>
+       
+        <div class="content-area">
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">
+                    <div class="image-icon">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="3" width="18" height="18" rx="2" stroke="#666" stroke-width="1.5"/>
+                            <circle cx="8.5" cy="8.5" r="2" fill="#666"/>
+                            <path d="M3 16L7 12L10 15L14 11L21 18V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V16Z" fill="#666"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="empty-title">Ready to create</div>
+                <div class="empty-description">
+                    Enter a prompt and click generate to create your image. This may take a few minutes on Raspberry Pi.
+                </div>
+            </div>
+           
+            <div class="loading-state" id="loadingState">
+                <div class="spinner"></div>
+                <div class="loading-text">Generating your image...</div>
+                <div class="loading-subtext">This may take a few minutes</div>
+            </div>
+           
+            <div class="result-container" id="resultContainer">
+                <img class="result-image" id="resultImage" alt="Generated image">
+                <div class="result-info" id="resultInfo"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('generateForm');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultImage = document.getElementById('resultImage');
+        const resultInfo = document.getElementById('resultInfo');
+        const errorState = document.getElementById('errorState');
+        const errorMessage = document.getElementById('errorMessage');
+        const generateBtn = document.getElementById('generateBtn');
+        const stepsSlider = document.getElementById('num_inference_steps');
+        const guidanceSlider = document.getElementById('guidance_scale');
+        const stepsValue = document.getElementById('stepsValue');
+        const guidanceValue = document.getElementById('guidanceValue');
+
+        // Update slider values
+        stepsSlider.addEventListener('input', (e) => {
+            stepsValue.textContent = e.target.value;
+        });
+
+        guidanceSlider.addEventListener('input', (e) => {
+            guidanceValue.textContent = e.target.value;
+        });
+
+        function showState(state) {
+            emptyState.style.display = state === 'empty' ? 'block' : 'none';
+            loadingState.style.display = state === 'loading' ? 'block' : 'none';
+            resultContainer.style.display = state === 'result' ? 'block' : 'none';
+            errorState.style.display = 'none';
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+           
+            const prompt = document.getElementById('prompt').value;
+            const numSteps = parseInt(stepsSlider.value);
+            const guidance = parseFloat(guidanceSlider.value);
+           
+            showState('loading');
+            generateBtn.disabled = true;
+           
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        num_inference_steps: numSteps,
+                        guidance_scale: guidance
+                    })
+                });
+               
+                const data = await response.json();
+               
+                if (data.success) {
+                    resultImage.src = data.image_url + '?t=' + new Date().getTime();
+                    resultInfo.textContent = `Saved as ${data.filename}`;
+                    showState('result');
+                } else {
+                    errorMessage.textContent = data.error;
+                    errorState.style.display = 'block';
+                    showState('empty');
+                }
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorState.style.display = 'block';
+                showState('empty');
+            } finally {
+                generateBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

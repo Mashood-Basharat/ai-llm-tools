@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📧 AI Email Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .generate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            color: #667eea;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .result-header h2 {
+            color: #333;
+            font-size: 20px;
+        }
+        
+        .copy-btn {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .copy-btn:hover {
+            background: #f3f4f6;
+        }
+        
+        .copy-btn.copied {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #16a34a;
+        }
+        
+        .email-content {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .icon {
+            width: 16px;
+            height: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📧 AI Email Generator</h1>
+        
+        <form id="emailForm">
+            <div class="form-group">
+                <label for="sop_file">Upload SOP Document (PDF, DOCX, TXT)</label>
+                <input type="file" id="sop_file" name="sop_file" accept=".pdf,.docx,.txt" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="email_purpose">Email Purpose</label>
+                <input type="text" id="email_purpose" name="email_purpose" placeholder="e.g., Request meeting, Follow up..." required>
+            </div>
+            
+            <div class="form-group">
+                <label for="recipient">Recipient</label>
+                <input type="text" id="recipient" name="recipient" placeholder="e.g., John Doe, HR Manager" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="tone">Tone</label>
+                <select id="tone" name="tone" required>
+                    <option value="Professional">Professional</option>
+                    <option value="Formal">Formal</option>
+                    <option value="Polite">Polite</option>
+                    <option value="Assertive">Assertive</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="generate-btn" id="generateBtn">🚀 Generate Email</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <p>⏳ Generating your email...</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-header">
+                <h2>Generated Email</h2>
+                <button class="copy-btn" id="copyBtn">
+                    <svg class="icon" id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <svg class="icon" id="checkIcon" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span id="btnText">Copy</span>
+                </button>
+            </div>
+            <div class="email-content" id="emailContent" contenteditable="true"></div>
+        </div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('emailForm');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const resultSection = document.getElementById('resultSection');
+        const emailContent = document.getElementById('emailContent');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyIcon = document.getElementById('copyIcon');
+        const checkIcon = document.getElementById('checkIcon');
+        const btnText = document.getElementById('btnText');
+        const generateBtn = document.getElementById('generateBtn');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Reset states
+            error.style.display = 'none';
+            resultSection.style.display = 'none';
+            loading.style.display = 'block';
+            generateBtn.disabled = true;
+            
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to generate email');
+                }
+                
+                emailContent.textContent = data.email;
+                resultSection.style.display = 'block';
+                
+            } catch (err) {
+                error.textContent = '❌ ' + err.message;
+                error.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                generateBtn.disabled = false;
+            }
+        });
+        
+        copyBtn.addEventListener('click', async () => {
+            const text = emailContent.textContent;
+            
+            // Method 1: Try modern clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showSuccess();
+                    return;
+                } catch (err) {
+                    console.log('Clipboard API failed, trying fallback');
+                }
+            }
+            
+            // Method 2: Fallback using textarea (works in more browsers)
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                textarea.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showSuccess();
+            } catch (err) {
+                alert('Failed to copy. Please select the text and press Ctrl+C (or Cmd+C on Mac)');
+            }
+        });
+        
+        function showSuccess() {
+            copyIcon.style.display = 'none';
+            checkIcon.style.display = 'inline';
+            btnText.textContent = 'Copied!';
+            copyBtn.classList.add('copied');
+            
+            setTimeout(() => {
+                copyIcon.style.display = 'inline';
+                checkIcon.style.display = 'none';
+                btnText.textContent = 'Copy';
+                copyBtn.classList.remove('copied');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>

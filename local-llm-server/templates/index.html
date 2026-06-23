@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LocalLLM Pi</title>
+  <style>
+    body {
+      background-color: #343541;
+      color: #ececf1;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+    .header {
+      width: 100%;
+      background: #40414f;
+      padding: 15px 20px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #10a37f;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .chat-box {
+      width: 60%;
+      background: #40414f;
+      padding: 20px;
+      border-radius: 10px;
+      height: 75vh;
+      overflow-y: auto;
+      margin-top: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+    .user {
+      background: #565869;
+      text-align: right;
+    }
+    .bot {
+      background: #444654;
+      text-align: left;
+    }
+    .input-area {
+      width: 60%;
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    input {
+      width: 80%;
+      padding: 12px;
+      border-radius: 5px;
+      border: none;
+      background: #40414f;
+      color: #ececf1;
+      font-size: 16px;
+    }
+    button {
+      padding: 12px 20px;
+      margin-left: 10px;
+      background: #10a37f;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:hover {
+      background: #0e8c6e;
+    }
+    button svg {
+      width: 20px;
+      height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">LocalLLM Pi</div>
+  <div class="chat-box" id="chatBox"></div>
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()">
+    <button onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 30px; height: 30px;">
+        <path d="M11.5003 12H5.41872M5.24634 12.7972L4.24158 15.7986C3.69128 17.4424 3.41613 18.2643 3.61359 18.7704C3.78506 19.21 4.15335 19.5432 4.6078 19.6701C5.13111 19.8161 5.92151 19.4604 7.50231 18.7491L17.6367 14.1886C19.1797 13.4942 19.9512 13.1471 20.1896 12.6648C20.3968 12.2458 20.3968 11.7541 20.1896 11.3351C19.9512 10.8529 19.1797 10.5057 17.6367 9.81135L7.48483 5.24303C5.90879 4.53382 5.12078 4.17921 4.59799 4.32468C4.14397 4.45101 3.77572 4.78336 3.60365 5.22209C3.40551 5.72728 3.67772 6.54741 4.22215 8.18767L5.24829 11.2793C5.34179 11.561 5.38855 11.7019 5.407 11.8459C5.42338 11.9738 5.42321 12.1032 5.40651 12.231C5.38768 12.375 5.34057 12.5157 5.24634 12.7972Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+  <script>
+    function sendMessage() {
+      const input = document.getElementById("userInput");
+      const chatBox = document.getElementById("chatBox");
+      const msg = input.value.trim();
+      if (!msg) return;
+      // Add user message
+      chatBox.innerHTML += `<div class='message user'>${msg}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+      // Streaming response from Flask
+      fetch("/stream_chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg })
+      }).then(response => {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let botDiv = document.createElement("div");
+        botDiv.className = "message bot";
+        chatBox.appendChild(botDiv);
+        function read() {
+          reader.read().then(({ done, value }) => {
+            if (done) return;
+            const text = decoder.decode(value);
+            // Split lines, parse JSON, append only "response" field
+            text.split("\n").forEach(line => {
+              if (line.trim()) {
+                try {
+                  const obj = JSON.parse(line);
+                  if (obj.response) {
+                    // Remove markdown symbols but keep line breaks
+                    let cleanText = obj.response
+                      .replace(/\*\*/g, '')  // Remove bold **
+                      .replace(/\*/g, '')    // Remove italics *
+                      .replace(/__/g, '')    // Remove bold __
+                      .replace(/_/g, '');    // Remove italics _
+                    
+                    botDiv.textContent += cleanText;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                  }
+                } catch (e) {
+                  console.error("JSON parse error", e);
+                }
+              }
+            });
+            read();
+          });
+        }
+        read();
+      });
+      input.value = "";
+    }
+  </script>
+</body>
+</html>
